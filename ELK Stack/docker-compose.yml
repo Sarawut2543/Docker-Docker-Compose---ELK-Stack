@@ -1,0 +1,61 @@
+services:
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.15.0
+    container_name: elasticsearch
+    environment:
+      - discovery.type=single-node
+      - ES_JAVA_OPTS=-Xms1g -Xmx1g
+      # Disable security (TLS + auth) for local/dev environment so Logstash/Filebeat can use HTTP
+      # NOTE: Do NOT use this in production.
+      - xpack.security.enabled=false
+    ports:
+      - "9200:9200"
+    volumes:
+      - es_data:/usr/share/elasticsearch/data
+    networks:
+      - elk
+
+  logstash:
+    image: docker.elastic.co/logstash/logstash:8.15.0
+    container_name: logstash
+    volumes:
+      - ./logstash/logstash/:/usr/share/logstash/pipeline/
+    ports:
+      - "5044:5044"
+    depends_on:
+      - elasticsearch
+    networks:
+      - elk
+
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.15.0
+    container_name: kibana
+    ports:
+      - "5601:5601"
+    depends_on:
+      - elasticsearch
+    networks:
+      - elk
+
+  filebeat:
+    build:
+      context: ./filebeat
+    container_name: filebeat_clean
+    # Run as root so Filebeat can read Docker container json logs on hosts where the
+    # containers' /var/lib/docker/containers files are owned by root and restrictive.
+    # This is acceptable for a local demo only.
+    user: "0:0"
+    volumes:
+      - ./logs:/usr/share/filebeat/logs:ro
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+    depends_on:
+      - logstash
+    networks:
+      - elk
+
+volumes:
+  es_data:
+
+networks:
+  elk:

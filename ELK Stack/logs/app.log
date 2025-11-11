@@ -1,0 +1,6 @@
+2025-11-11 00:05:32 INFO Application started
+2025-11-11 00:06:10 WARN Memory usage high
+2025-11-11 00:07:00 ERROR Database connection failed
+2025-11-11 17:40:00 INFO Static test message
+2025-11-12 10:00:00 INFO Smoke test message
+2025-11-12 12:00:00 INFO Smoke test message (second)
